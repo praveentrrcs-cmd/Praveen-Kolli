@@ -1,0 +1,113 @@
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+# Temporary in-memory list to store users
+users = []
+
+# HTML for the registration form
+html_page = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Event Registration</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f0f0;
+      padding: 20px;
+    }
+    form {
+      background: white;
+      padding: 20px;
+      width: 300px;
+      margin: auto;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 5px 0;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #218838;
+    }
+  </style>
+</head>
+<body>
+  <h2 style="text-align:center;">Event Registration</h2>
+  <form id="registerForm">
+    <input type="text" id="name" placeholder="Full Name" required><br>
+    <input type="email" id="email" placeholder="Email" required><br>
+    <input type="password" id="password" placeholder="Password" required><br>
+    <button type="submit">Register</button>
+  </form>
+
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value,
+      };
+
+      try {
+        const res = await fetch('/register', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(data),
+        });
+
+        const result = await res.json();
+        alert(result.message);
+      } catch (err) {
+        alert('Error: Could not connect to the server.');
+      }
+    });
+  </script>
+</body>
+</html>
+"""
+
+@app.route('/')
+def home():
+    """Serve the registration form."""
+    return html_page
+
+@app.route('/register', methods=['POST'])
+def register():
+    """Handle form submissions."""
+    data = request.get_json()
+    name = data.get('name')
+    email = data.get('email')
+    password = data.get('password')
+
+    if not name or not email or not password:
+        return jsonify({'message': 'All fields are required!'}), 400
+
+    # Check if user already exists
+    if any(u['email'] == email for u in users):
+        return jsonify({'message': 'User already registered with this email!'}), 400
+
+    users.append({'name': name, 'email': email, 'password': password})
+    print("Registered Users:", users)
+
+    return jsonify({'message': f'Registration successful! Welcome, {name}.'})
+
+if __name__ == '__main__':
+    print("✅ Starting Event Registration Server...")
+    app.run(debug=True)
